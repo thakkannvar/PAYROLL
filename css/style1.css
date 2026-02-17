@@ -1,0 +1,15 @@
+ .popup1
+{
+	position:absolute;
+	border:solid 1px #8E819F;
+	background-color:#F0F0F0;
+	padding:10px;
+	color:#0568A1;
+	text-decoration:none;
+	font-size:10px;
+	height: 300px;
+	width: 226px;
+	overflow: auto;
+	text-align:center;
+	margin-left: 10px;
+}

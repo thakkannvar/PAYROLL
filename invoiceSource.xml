@@ -1,0 +1,141 @@
+<?php
+ include('dbConnection.php');
+$billno=$_REQUEST['billno'];
+
+
+$query = mysql_query("select * from invoice WHERE billno='$billno'");
+$r=mysql_fetch_array($query);
+$custid=$r['custid'];
+$billdate=$r['billdate'];
+$billdate=date('d-m-Y',strtotime($billdate));
+$query2=mysql_query("select tinno,cust_name,add1,add2,add3,add4 from customermaster  WHERE id='$custid'");
+$r1=mysql_fetch_array($query2);
+$tinno=$r1['tinno'];
+$cust_name=$r1['cust_name'];
+$add=$r1['add1']."".$r1['add2']."".$r1['add3']."".$r1['add4'];
+
+ ?>
+<html>
+<xs:schema  elementFormDefault="qualified" xmlns:xs="http://www.w3.org/2001/XMLSchema">
+
+<xs:element  name="SaleDetails" />
+
+<xs:element  name="SalInv">
+
+<xs:complexType>
+
+<xs:sequence>
+
+<xs:element name="TinNo" type="TinNoType"></xs:element>
+
+<xs:element name="RetPerdEnd" type="RetPerdEndType"></xs:element>
+
+<xs:element name="Sno"  type="NoZeroType"></xs:element>
+
+<xs:element name="BuyName"  type="SelNameType"><?echo$cust_name?></xs:element>
+
+<xs:element name="BuyTin"  type="TinNoType"><?echo$cust_name?></xs:element>
+
+<xs:element name="InvNo"  type="InvNoType"><?echo$cust_name?></xs:element>
+
+<xs:element name="InvDate"  type="xs:date"><?echo$cust_name?></xs:element>
+
+<xs:element name="NetVal" type="TypDec"><?echo$cust_name?></xs:element>
+
+<xs:element name="TaxCh" type="TypDec"><?echo$cust_name?></xs:element>
+
+</xs:sequence>
+
+</xs:complexType>
+
+</xs:element >
+
+<xs:simpleType name="TinNoType">
+
+<xs:restriction base="xs:integer">
+
+<xs:pattern value="[2][9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]"/>
+
+<xs:totalDigits value="11" />
+
+</xs:restriction>
+
+ </xs:simpleType>
+
+<xs:simpleType name="RetPerdEndType">
+
+<xs:restriction base="xs:integer">
+
+<xs:pattern value="[2][0][0][6-9][0-1][0-9]"/>
+
+</xs:restriction>
+
+</xs:simpleType>
+
+<xs:simpleType name="RetTypes">
+
+<xs:restriction base="xs:string">
+
+<xs:enumeration value="O" />
+
+<xs:enumeration value="R" />
+
+<xs:pattern value="[OR]"/>
+
+</xs:restriction>
+
+</xs:simpleType>
+
+<xs:simpleType name="NoZeroType">
+
+<xs:restriction base="xs:integer">
+
+<xs:minInclusive value="1" />
+
+</xs:restriction>
+
+</xs:simpleType>
+
+<xs:simpleType name="TypDec">
+
+      <xs:restriction base="xs:decimal">
+
+<xs:totalDigits value="15"/>
+
+<xs:fractionDigits value="2"/>
+
+</xs:restriction>
+
+</xs:simpleType>
+
+<xs:simpleType name="SelNameType">
+
+<xs:restriction base="xs:string">
+
+<xs:pattern value="[a-zA-Z0-9,\.\s]*"/>
+
+<xs:minLength value="1" />
+
+<xs:maxLength value="30" />
+
+</xs:restriction>
+
+</xs:simpleType>
+
+<xs:simpleType name="InvNoType">
+
+<xs:restriction base="xs:string">
+
+<xs:pattern value="[a-zA-Z0-9]*"/>
+
+<xs:minLength value="1" />
+
+<xs:maxLength value="13" />
+
+</xs:restriction>
+
+</xs:simpleType>
+
+</xs:schema>
+</html>
+

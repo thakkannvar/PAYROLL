@@ -1,0 +1,757 @@
+<?php if ( ! defined('BASEPATH')) exit('No direct script access allowed');
+
+class Csendmail extends CI_Controller {
+
+
+    public function __construct()
+     {
+          parent::__construct();
+          $d='';
+
+     }
+
+	public function index()
+	{
+
+	}
+
+
+    public function sendmail1($docno,$nplcode,$company)
+    {
+
+ $str="";
+ $totnamount="";
+ $cemailid="";
+
+$str.= "<style>
+          .header td
+          {
+              border-top: 3px solid;
+              border-bottom: 1px solid;
+              height: 30px;
+          }
+          .s_header td
+          {
+              border-bottom: 3px solid;
+              height: 30px;
+          }
+          .general tr td
+          {
+            font-size: 14px;
+            font-family:calibri;
+
+            empty-cells:show;
+
+          }
+
+      </style>";
+
+$str.="<table style='width:100%;margin:0 auto;' class='general' cellpadding='2px' cellspacing='0' >
+    <thead>
+
+
+     </thead>
+     <tbody>";
+
+
+
+  $company=str_replace('abcdef',' ',$company) ;
+      $query1=pg_query("Select docno,nbillno,nplcode,custid,cname,dtransdate,cparticulars,cparticulars2,cbankaccno,b.cbankname,cifsccode,namount  from db_accdailytransaction a,db_mgeneralledger_levels b where
+                          a.nplcode=b.ncode  and (a.ntype='BR' or a.ntype='CR' or a.ntypesub='CRN') and
+                          cdepwith='D' and a.nplcode='$nplcode' and docno='$docno'  group by docno,nbillno,nplcode,custid,cname,dtransdate,cparticulars,cparticulars2,cbankaccno,b.cbankname,cifsccode,namount  order by docno limit 1");
+
+
+
+        while($sql1=pg_fetch_array($query1))
+        {
+
+           $totbill_amt=0;
+           $namount=0;
+           $cdate="";
+		$docno=$sql1['docno'];
+		$cbankaccno=$sql1['cbankaccno'];
+		$cbankname=$sql1['cbankname'];
+		$cifsccode=$sql1['cifsccode'];
+		$namount_1=$sql1['namount'];
+		$namount_2=number_format($sql1['namount'],2);
+
+
+        $str.=" <tr class='header'>
+              <td colspan=5 style='text-align:center;border:none;font-size:23px;'><img src='http://impressions.instaping.in:8080/accounts/images/eleganthead.jpg' height='100px' width='100%' /> </td>
+            </tr>
+            <tr>
+              <td colspan=5 style='text-align:center;border:none;font-size:20px;'><b>Receipt Advice</b></td>
+            </tr>";
+
+
+         $query_chqno=pg_query("select nbillno from db_accdailytransaction where docno='$docno' and nbillno not like 'BR%' and nplcode='$nplcode'");
+		  $sql_chqno=pg_fetch_array($query_chqno);
+          $billno=$sql_chqno['nbillno'];
+		  /////for cheque no
+          ////for issued bank
+		  $query_chqno=pg_query("select cname from db_accdailytransaction a,db_mgeneralledger_levels b where a.nplcode=b.ncode and cdepwith='W'  and  docno='$docno' and nbillno not like 'BR%' limit 1");
+		  $sql_chqno=pg_fetch_array($query_chqno);
+          $issuebank=$sql_chqno['cname'];
+		  /////for issued bank
+          $dtransdate=$sql1['dtransdate'];
+          $dtransdate1=date('d-M-Y',strtotime($dtransdate));
+          //$nplcode=$sql1['nplcode'];
+          $custid=$sql1['custid'];
+          $cname=$sql1['cname'];
+          $cparticulars=$sql1['cparticulars'];
+          $cparticulars2=$sql1['cparticulars2'];
+
+          if($cparticulars=='')
+          {
+              $q=pg_query("select cparticulars from db_accdailytransaction where docno='$docno' and cdepwith='W'  and nplcode='$nplcode'");
+              $s1=pg_fetch_array($q);
+              $cparticulars=$s1['cparticulars'];
+          }
+
+         if($custid==0)
+         {
+           $cdate=date('d-m-Y');
+           $dtransdate=date('d-M-Y',strtotime($dtransdate)) ;
+
+           $str.=" <tr>
+                <td colspan='3' style='text-align:left;border-bottom:none;border-right:none;font-size:16px;'>$cname</td>
+
+                <td colspan='1' style='font-weight:bold;border-bottom:none;text-align:right;font-size:16px;'> $cdate</td>
+            </tr>
+             <tr >
+                <td colspan='3' style='text-align:left;border-bottom:none;border-right:none;font-size:16px;'>&nbsp;</td>
+                <td colspan='1' style='border-bottom:none;text-align:right;border-right:none;font-size:16px;'>Date :</td>
+                <td colspan='1' style='border-bottom:none;text-align:left;font-size:16px;'>$dtransdate</td>
+
+            </tr>
+             <tr >
+                <td colspan='3' style='text-align:left;border-bottom:none;border-right:none;font-size:16px;'>&nbsp;</td>
+                <td colspan='1' style='border-bottom:none;text-align:right;border-right:none;font-size:16px;'>ChequeDD :</td>
+                <td colspan='1' style='border-bottom:none;text-align:left;font-size:16px;'>$billno</td>
+
+            </tr>
+              <tr >
+                <td colspan='3' style='text-align:left;border-bottom:none;border-right:none;font-size:16px;'>'Details : '.$cparticulars</td>
+                <td colspan='1' style='font-weight: bold;border-bottom:none;text-align:right;border-right:none;font-size:16px;'></td>
+                <td colspan='1' style='border-bottom:none;text-align:left;font-size:16px;'></td>
+
+            </tr>
+            <tr >
+                <td colspan='3' style='text-align:left;border-right:none;font-size:16px;'> 'Cheque Favouring Name : $docno</td>
+                <td colspan='1' style='font-weight: bold;text-align:right;border-right:none;font-size:16px;'></td>
+                <td colspan='1' style='text-align:left;font-size:16px;'></td>
+            </tr>";
+
+          }
+         else
+         {
+                $query21=pg_query("Select * from db_mcustomermaster where custid='$custid' and oldcode like 'CU%'  ");
+                $sql21=pg_fetch_array($query21);
+
+                $cname=$sql21['cname'];
+                $caddress=$sql21['caddress'];
+                $ccity=$sql21['ccity'];
+                $cpin=$sql21['cpin'];
+                $cphone=$sql21['cphone'];
+                $cemailid=$sql21['cemailid'];
+
+               $str.=" <tr>
+                <td colspan='4' style='text-align:left;border-bottom:none;border-right:none;font-size:16px;'>$cname</td>
+
+                <td colspan='1' style='font-weight:bold;border-bottom:none;text-align:right;font-size:16px;'>$cdate</td>
+            </tr>
+             <tr>
+                <td colspan='4' style='text-align:left;border-bottom:none;border-right:none;font-size:16px;'> $caddress</td>
+
+                <td colspan='1' style='font-weight:bold;border-bottom:none;text-align:left;font-size:16px;'></td>
+            </tr>
+            <tr >
+                <td colspan='4' style='text-align:left;border-bottom:none;border-right:none;font-size:16px;'> $ccity</td>
+
+                <td colspan='1' style='border-bottom:none;text-align:left;font-size:16px;'>&nbsp;</td>
+
+            </tr>
+            <tr >
+                <td colspan='4' style='text-align:left;border-bottom:none;border-right:none;font-size:16px;'>$cpin</td>
+
+                <td colspan='1' style='border-bottom:none;text-align:left;font-size:16px;'>&nbsp;</td>
+
+            </tr>
+
+            <tr >
+                <td colspan='4' style='text-align:left;border-bottom:none;border-right:none;font-size:16px;'>&nbsp;</td>
+
+                <td colspan='1' style='border-bottom:none;text-align:left;font-size:16px;'>&nbsp;</td>
+
+            </tr>
+
+             <tr >
+                <td colspan='4' style='text-align:left;border-bottom:none;border-right:none;font-size:16px;'>Dear Sir/Madam</td>
+
+                <td colspan='1' style='border-bottom:none;text-align:left;font-size:16px;'></td>
+
+            </tr>
+
+            <tr>
+             <td colspan='4' style='text-align:left;border-bottom:none;border-right:none;font-size:16px;'></td>
+            </tr>
+            <tr>
+             <td colspan='4' style='text-align:left;border-bottom:none;border-right:none;font-size:16px;'></td>
+            </tr>
+            <tr>
+             <td colspan='4' style='text-align:left;border-bottom:none;border-right:none;font-size:16px;'></td>
+            </tr>
+             <tr >
+                <td colspan='4' style='text-align:left;border-bottom:none;border-right:none;font-size:16px;'>We have Received your remittance of Rs. $namount_2 dt $dtransdate1 and would like to thank you. </td>
+
+
+                <td colspan='1' style='border-bottom:none;text-align:left;font-size:16px;'>&nbsp;</td>
+
+            </tr>
+
+             <tr >
+                <td colspan='4' style='text-align:left;border-bottom:none;border-right:none;font-size:16px;'>We appreciate your diligence in paying dues against bills/Advance</td>
+
+                <td colspan='1' style='border-bottom:none;text-align:left;font-size:16px;'>&nbsp;</td>
+
+            </tr>
+
+            <tr>
+             <td colspan='4' style='text-align:left;border-bottom:none;border-right:none;font-size:16px;'></td>
+            </tr>
+              <tr >
+                <td colspan='4' style='text-align:left;border-bottom:none;border-right:none;font-size:16px;'>It has been a pleasure doing business with you. We Wish you the best of luck</td>
+
+                <td colspan='1' style='border-bottom:none;text-align:left;font-size:16px;'>&nbsp;</td>
+
+            </tr> ";
+
+         }
+
+         $str.=" <tr bgcolor='#D8D8D8'>
+                <td style='font-weight: bold;text-align:center;width:10%font-size:16px;border: 1px solid'>Invoice No</td>
+                <td style='font-weight: bold;text-align:right;width:10%font-size:16px;border: 1px solid'>Date </td>
+                <td style='font-weight: bold;text-align:right;width:80%font-size:16px;border: 1px solid' colspan='3' >Amount </td>
+
+            </tr>";
+
+         $cnt=0;
+          //echo("Select * from db_billtransaction where docno='$docno' and companyname='$company' and nplcode='$nplcode'");
+          $query2=pg_query("Select * from db_billtransaction where docno='$docno'  and nplcode='$nplcode'");
+          $query2_num_rows=pg_num_rows($query2);
+
+          if($query2_num_rows>0)
+          {
+                while($sql2=pg_fetch_array($query2))
+                {
+                   $cnt++;
+                   $billno=$sql2['billno'];
+                   $namount=$sql2['namount'];
+                   $bill_amt=$sql2['bill_amt'];
+                   $namount1=number_format($namount,2);
+                   $bill_amt1=number_format($bill_amt,2);
+
+                   //echo"Select b.oano,a.billdate from db_billdetails a ,db_accdailytransaction b where trim(a.billno)='$billno' and a.docno=b.docno and b.cdepwith='W'";
+                   $query5=pg_query(" Select a.billdate from db_billdetails a where trim(a.billno)='$billno' and plcode='$nplcode'");
+                   $sql5=pg_fetch_array($query5);
+                   $billdate=$sql5['billdate'];
+
+                   $billdate1=date('d-m-Y',strtotime($billdate));
+
+                   $str.="<tr >
+                      <td style='text-align:left;font-size:16px;border: 1px solid'>$billno</td>
+                      <td style='text-align:right;font-size:16px;border: 1px solid'>$billdate1 </td>
+                      <td style='text-align:right;font-size:16px;border: 1px solid' colspan='3'>$bill_amt1 </td>
+
+                  </tr>";
+
+                  $totbill_amt=$totbill_amt+$bill_amt;
+                }
+          }
+          else
+          {
+                  //echo("Select * from db_accdailytransaction where docno='$docno' and cdepwith='D' and companyname='$company' and nplcode='$nplcode'");
+                  $query23=pg_query("Select * from db_accdailytransaction where docno='$docno' and cdepwith='D'  and nplcode='$nplcode'");
+                  $query23_num_rows=pg_num_rows($query23);
+                  while($sql23=pg_fetch_array($query23))
+                  {
+                     $cnt++;
+                     $dtransdate=$sql23['dtransdate'];
+
+                     $dtransdate1=date('d-m-Y',strtotime($dtransdate));
+                     $namount=$sql23['namount'];
+                     $nbillno=$sql23['nbillno'];
+                     $namount1=number_format($namount,2);
+
+                     $str.="<tr >
+                        <td style='text-align:center;font-size:16px;'>&nbsp;</td>
+                        <td style='text-align:center;font-size:16px;border: 1px solid'>$dtransdate1 </td>
+                        <td style='text-align:right;font-size:16px;border: 1px solid' colspan='3'>$namount1  </td>
+
+                    </tr>";
+                    $totnamount=$totnamount+$namount;
+                  }
+                  $totbill_amt=$totnamount;
+		  $totnamount=0;
+          }
+
+
+
+
+              $rp="&#8377";
+
+      $totbill_amt1=number_format($totbill_amt,2);
+      //$inwords=get_bd_amount_in_text($totbill_amt);
+
+      $str.="<tr >
+                      <td style='text-align:left;font-size:16px;border: 1px solid'></td>
+                      <td style='text-align:right;font-size:16px;border: 1px solid'>Net Amount</td>
+                      <td style='text-align:right;font-size:16px;border: 1px solid' colspan='3'>$totbill_amt1</td>
+
+                </tr>
+
+             <tr >
+                      <td style='text-align:left;font-size:16px;'>&nbsp;</td>
+                      <td style='text-align:right;font-size:16px;'>&nbsp;</td>
+                      <td style='text-align:right;font-size:16px;' colspan='2'> &nbsp;</td>
+
+                </tr>
+
+
+                <tr >
+                      <td style='text-align:left;font-size:16px;' colspan='5'>Kindly acknowledge the receipt<br /><br />Thanking You</td>
+
+
+                </tr>
+
+
+                <tr>
+             <td colspan='4' style='text-align:left;border-bottom:none;border-right:none;font-size:16px;'></td>
+            </tr>
+            <tr>
+             <td colspan='4' style='text-align:left;border-bottom:none;border-right:none;font-size:16px;'></td>
+            </tr>
+
+
+            <tr><td colspan='5'>&nbsp;&nbsp;</td></tr>
+             <tr>
+
+                <td colspan='3' style='text-align:left;font-size:16px;'>Subject to realization of cheque</td>
+                <td colspan='2' style='text-align:right;border-right:none;font-size:16px;' colspan='2'></td>
+            </tr>
+            <tr><td colspan='4'>&nbsp;&nbsp;</td></tr>
+            <tr><td colspan='4'>&nbsp;&nbsp;</td></tr>
+            <tr><td colspan='6'><img src='http://impressions.instaping.in:8080/accounts/images/eleganthead1.jpg' height='100px' width='100%' />
+            </td></tr>";
+
+      }
+
+      $str.="</tbody>
+</table>";
+
+ $cemail_cc=pg_query("select cemail from db_companymaster where companyname='$company'");
+ $numrow_cc=pg_num_rows($cemail_cc);
+ if($numrow_cc)
+ {
+   $row_cc=pg_fetch_array($cemail_cc);
+   $cemail_cc=$row_cc['cemail'];
+ }
+
+   $config=array(
+           'protocol'=>'smtp',
+           'smtp_host'=>'ssl://smtp.googlemail.com',
+           'smtp_port'=>465,
+           'smtp_user'=>'accounts@polyhydronsystems.com',
+           'smtp_pass'=>'pspl2565100',
+           'mailtype'=>'html',
+          // 'charset'  => 'utf-8',
+           'charset'  => 'utf-8',
+           'priority' => '1',
+           'wordwrap'=>TRUE
+          );
+
+
+          $payment="Payment Receipt  ".$cname;
+
+          $this->load->library('email',$config);
+            $this->email->set_newline("\r\n");
+            $this->email->from('accounts@polyhydronsystems.com','PSPL');
+              //$cemailid
+            $this->email->to($cemailid);
+
+            $this->email->cc($cemail_cc);
+            $this->email->subject($payment);
+            $this->email->message($str);
+            $this->email->set_mailtype("html");
+            //$this->email->attach('D:\Users\xyz\Desktop\images\abc.png');
+            $test=$this->email->send();
+            //$this->email->set_newline("\r\n");
+
+             if($test) {
+               ?>
+                <script>
+                 alert("Email Send ");
+                 window.close();
+                </script>
+
+               <?
+             }
+          else {
+
+            ?>
+                <script>
+                 alert("Email Not send Plz check your internet connection");
+
+                 window.close();
+                </script>
+
+               <?
+             // echo show_error($this->email->print_debugger());
+          }
+
+
+    }
+
+
+    public function sendmail($docno,$nplcode,$company)
+    {
+      $str='';
+
+
+             $str.="<style>
+    .header td
+    {
+        border-top: 3px solid;
+        border-bottom: 1px solid;
+        height: 30px;
+    }
+    .s_header td
+    {
+        border-bottom: 3px solid;
+        height: 30px;
+    }
+    .general tr td
+    {
+      font-size: 14px;
+      font-family:calibri;
+
+      empty-cells:show;
+
+    }
+
+</style>";
+
+             $company=str_replace('abcdef',' ',$company) ;
+
+
+                        $str.="<table style='width:100%;margin:0 auto;' class='general' cellpadding='2px' cellspacing='0' >
+                        <thead>
+
+                         <tbody>";
+
+                            $query1=pg_query("Select docno,nbillno,nplcode,custid,cname,dtransdate,cparticulars,cparticulars2,cbankaccno,b.cbankname,cifsccode  from db_accdailytransaction a,db_mgeneralledger_levels b where
+                                              a.nplcode=b.ncode  and (a.ntype='BP' or a.ntype='CP' or a.ntypesub='DBN') and
+                                              cdepwith='W'  and a.nplcode='$nplcode' and docno='$docno'  group by docno,nbillno,nplcode,custid,cname,dtransdate,cparticulars,cparticulars2,cbankaccno,b.cbankname,cifsccode  order by docno limit 1");
+
+
+
+
+
+                             $str.="<tr class='header'>
+                                      <td colspan=5 style='text-align:center;border:none;font-size:23px;'><img src='http://impressions.instaping.in:8080/accounts/images/eleganthead.jpg' height='100px' width='100%' /> </td>
+                                    </tr>
+                                      <tr>
+                                        <td colspan=5 style='text-align:center;border:none;font-size:20px;'><b>Payment Advice</b></td>
+                                      </tr>";
+
+
+                            while($sql1=pg_fetch_array($query1))
+                            {
+
+                                 $totbill_amt=0;
+                               $namount=0;
+                        		$docno=$sql1['docno'];
+
+                        		$cbankaccno=$sql1['cbankaccno'];
+                        		$cbankname=$sql1['cbankname'];
+                        		$cifsccode=$sql1['cifsccode'];
+
+
+
+
+
+
+
+                          $query_chqno=pg_query("select nbillno from db_accdailytransaction where docno='$docno' and nbillno not like 'BP%' and nplcode='$nplcode'");
+                  		  $sql_chqno=pg_fetch_array($query_chqno);
+                            $billno=$sql_chqno['nbillno'];
+                  		  /////for cheque no
+                            ////for issued bank
+                  		  $query_chqno=pg_query("select cname from db_accdailytransaction a,db_mgeneralledger_levels b where a.nplcode=b.ncode and cdepwith='D'  and  docno='$docno' and nbillno not like 'BP%' limit 1");
+                  		  $sql_chqno=pg_fetch_array($query_chqno);
+                            $issuebank=$sql_chqno['cname'];
+                  		  /////for issued bank
+                            $dtransdate=$sql1['dtransdate'];
+                            $dtransdate1=date('d-M-Y',strtotime($dtransdate));
+                            //$nplcode=$sql1['nplcode'];
+                            $custid=$sql1['custid'];
+                            $cname=$sql1['cname'];
+                            $cparticulars=$sql1['cparticulars'];
+                            $cparticulars2=$sql1['cparticulars2'];
+
+                            if($cparticulars=='')
+                            {
+                                $q=pg_query("select cparticulars from db_accdailytransaction where docno='$docno' and cdepwith='D' and nplcode='$nplcode'");
+                                $s1=pg_fetch_array($q);
+                                $cparticulars=$s1['cparticulars'];
+                            }
+
+                             if($custid==0)
+                             {
+
+                             }
+                             else
+                             {
+                                     $query21=pg_query("Select * from db_mcustomermaster where custid='$custid' and oldcode like 'SU%' ");
+
+
+                                    $sql21=pg_fetch_array($query21);
+
+                                    $cname=$sql21['cname'];
+                                    $caddress=$sql21['caddress'];
+                                    $ccity=$sql21['ccity'];
+                                    $cpin=$sql21['cpin'];
+                                    $cphone=$sql21['cphone'];
+                                    $cemailid=$sql21['cemailid'];
+                                    $date=date('d-m-Y');
+
+
+                                    $str.=" <tr>
+                              <td colspan='4' style='text-align:left;border-bottom:none;border-right:none;font-size:16px;'>$cname </td>
+
+                              <td colspan='1' style='font-weight:bold;border-bottom:none;text-align:right;font-size:16px;'>$date  </td>
+                          </tr>
+                           <tr>
+                              <td colspan='4' style='text-align:left;border-bottom:none;border-right:none;font-size:16px;'> $caddress</td>
+
+                              <td colspan='1' style='font-weight:bold;border-bottom:none;text-align:left;font-size:16px;'></td>
+                          </tr>
+                          <tr >
+                              <td colspan='4' style='text-align:left;border-bottom:none;border-right:none;font-size:16px;'> $ccity</td>
+
+                              <td colspan='1' style='border-bottom:none;text-align:left;font-size:16px;'>&nbsp;</td>
+
+                          </tr>
+                          <tr >
+                              <td colspan='4' style='text-align:left;border-bottom:none;border-right:none;font-size:16px;'>$cpin </td>
+
+                              <td colspan='1' style='border-bottom:none;text-align:left;font-size:16px;'>&nbsp;</td>
+
+                          </tr>
+
+                          <tr >
+                              <td colspan='4' style='text-align:left;border-bottom:none;border-right:none;font-size:16px;'>&nbsp;</td>
+
+                              <td colspan='1' style='border-bottom:none;text-align:left;font-size:16px;'>&nbsp;</td>
+
+                          </tr>
+
+                           <tr >
+                              <td colspan='4' style='text-align:left;border-bottom:none;border-right:none;font-size:16px;'>Dear sir/Madam</td>
+
+                              <td colspan='1' style='border-bottom:none;text-align:left;font-size:16px;'></td>
+
+                          </tr>
+
+                           <tr >
+                              <td colspan='4' style='text-align:left;border-bottom:none;border-right:none;font-size:16px;'>Please find below the payment details</td>
+
+                              <td colspan='1' style='border-bottom:none;text-align:left;font-size:16px;'>&nbsp;</td>
+
+                          </tr>
+                           <tr >
+                              <td colspan='4' style='text-align:left;border-bottom:none;border-right:none;font-size:16px;'>&nbsp;</td>
+
+                              <td colspan='1' style='border-bottom:none;text-align:left;font-size:16px;'>&nbsp;</td>
+
+                          </tr>
+
+                          <tr bgcolor='#D8D8D8'>
+                              <td style='font-weight: bold;text-align:center;width:10%font-size:16px;border: 1px solid'>Invoice No</td>
+                              <td style='font-weight: bold;text-align:right;width:10%font-size:16px;border: 1px solid'>Date </td>
+                              <td style='font-weight: bold;text-align:right;width:80%font-size:16px;border: 1px solid' colspan='3' >Amount </td>
+
+                          </tr>";
+
+            }
+
+             $cnt=0;
+          $query2=pg_query("Select * from db_billtransaction where docno='$docno' and nplcode='$nplcode'");
+          $query2_num_rows=pg_num_rows($query2);
+          //echo $query2_num_rows
+          if($query2_num_rows>0)
+          {
+                while($sql2=pg_fetch_array($query2))
+                {
+                   $cnt++;
+                   $billno=$sql2['billno'];
+
+                   $namount=$sql2['namount'];
+                   $bill_amt=$sql2['bill_amt'];
+                   $namount1=number_format($namount,2);
+                   $bill_amt1=number_format($bill_amt,2);
+
+                   //echo"Select b.oano,a.billdate from db_billdetails a ,db_accdailytransaction b where trim(a.billno)='$billno' and a.docno=b.docno and b.cdepwith='W'";
+                   $query5=pg_query(" Select a.billdate from db_billdetails a where trim(a.billno)='$billno' and plcode='$nplcode'  ");
+                   $sql5=pg_fetch_array($query5);
+                   $billdate=$sql5['billdate'];
+
+                   $billdate1=date('d-m-Y',strtotime($billdate));
+
+                    $str.="   <tr >
+                      <td style='text-align:left;font-size:16px;border: 1px solid'> $billno</td>
+                      <td style='text-align:right;font-size:16px;border: 1px solid'>$billdate1 </td>
+                      <td style='text-align:right;font-size:16px;border: 1px solid' colspan='3'>$namount1  </td>
+
+                  </tr> ";
+                  $totbill_amt=$totbill_amt+$bill_amt;
+              $totbill_amt1=number_format($totbill_amt,2);
+                }
+
+                }
+                $str.="<tr >
+                      <td style='text-align:left;font-size:16px;border: 1px solid'></td>
+                      <td style='text-align:right;font-size:16px;border: 1px solid'>Net Amount</td>
+                      <td style='text-align:right;font-size:16px;border: 1px solid' colspan='3'> $totbill_amt1  </td>
+
+                </tr>
+
+             <tr >
+                      <td style='text-align:left;font-size:16px;'>&nbsp;</td>
+                      <td style='text-align:right;font-size:16px;'>&nbsp;</td>
+                      <td style='text-align:right;font-size:16px;' colspan='2'> &nbsp;</td>
+
+                </tr>
+
+                <tr >
+                      <td style='text-align:center;font-size:16px;border: 1px solid' colspan='5'>Payment Details</td>
+
+
+                </tr>
+
+                 <tr >
+                      <td style='text-align:center;font-size:16px;border: 1px solid'>Payment Mode</td>
+                      <td style='text-align:center;font-size:16px;border: 1px solid'>Transfered to</td>
+                      <td style='text-align:center;font-size:16px;border: 1px solid' >Instrument Details </td>
+                      <td style='text-align:center;font-size:16px;border: 1px solid' >Issued From</td>
+                      <td style='text-align:center;font-size:16px;border: 1px solid' >Amount</td>
+
+                </tr>
+
+                <tr >
+                      <td style='text-align:left;font-size:16px;border: 1px solid'>Inter Bank Transfer</td>
+                      <td style='text-align:left;font-size:16px;border: 1px solid'>A/c No :$cbankaccno  <br />Bank :$cbankname  <br />IFSC : $cifsccode </td>
+                      <td style='text-align:left;font-size:16px;border: 1px solid' >DT:&nbsp; $dtransdate1; </td>
+                      <td style='text-align:left;font-size:16px;border: 1px solid' > $issuebank </td>
+                      <td style='text-align:right;font-size:16px;border: 1px solid' > $totbill_amt1</td>
+
+                </tr>
+                   <tr >
+                      <td style='text-align:left;font-size:16px;' colspan='5'>&nbsp;</td>
+
+
+                </tr>
+                <tr >
+                      <td style='text-align:left;font-size:16px;' colspan='5'>Kindly acknowledge the receipt<br />Thanking You</td>
+
+
+                </tr>
+
+
+
+
+            <tr><td colspan='5'>&nbsp;&nbsp;</td></tr>
+            <tr><td colspan='5'>&nbsp;&nbsp;</td></tr>
+             <tr>
+
+                <td colspan='3' style='text-align:left;font-size:16px;'>Authorised Signatory</td>
+                <td colspan='2' style='text-align:right;border-right:none;font-size:16px;' colspan='2'>Receiver`s Signature</td>
+            </tr>
+            <tr><td colspan='4'>&nbsp;&nbsp;</td></tr>
+            <tr><td colspan='4'>&nbsp;&nbsp;</td></tr>
+            <tr><td colspan='5'><img src='http://impressions.instaping.in:8080/accounts/images/eleganthead1.jpg' height='100px' width='100%' />
+            </td></tr>
+";
+
+
+
+
+    }
+
+    $str.="</tbody>
+</table>" ;
+
+      //echo $str;
+
+
+
+
+      $config=array(
+           'protocol'=>'smtp',
+           'smtp_host'=>'ssl://smtp.googlemail.com',
+           'smtp_port'=>465,
+           'smtp_user'=>'accounts@polyhydronsystems.com',
+           'smtp_pass'=>'pspl2565100',
+           'mailtype'=>'html',
+          // 'charset'  => 'utf-8',
+           'charset'  => 'utf-8',
+           'priority' => '1',
+           'wordwrap'=>TRUE
+          );
+
+
+
+          $this->load->library('email',$config);
+            $this->email->set_newline("\r\n");
+            $this->email->from('accounts@polyhydronsystems.com','PSPL');
+            //$cemailid
+            $this->email->to($cemailid);
+            $this->email->cc('accounts@polyhydronsystems.com');
+            $this->email->subject('Payment Advice');
+            $this->email->message($str);
+            $this->email->set_mailtype("html");
+            //$this->email->attach('D:\Users\xyz\Desktop\images\abc.png');
+            $test=$this->email->send();
+            //$this->email->set_newline("\r\n");
+
+             if($test) {
+               ?>
+                <script>
+                 alert("Email Send ");
+                 //window.close();
+                </script>
+
+               <?
+             }
+          else {
+
+            ?>
+                <script>
+                 alert("Email Not send Plz check your internet connection");
+
+                 //window.close();
+                </script>
+
+               <?
+             // echo show_error($this->email->print_debugger());
+          }
+
+
+     }
+
+
+
+}
+
+/* End of file welcome.php */
+/* Location: ./application/controllers/welcome.php */

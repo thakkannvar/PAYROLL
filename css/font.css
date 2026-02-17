@@ -1,0 +1,12 @@
+@font-face {
+  font-family: 'FallingSkyExBdObl';
+  src: url('FallingSkyExBdObl.eot');
+  src: url('FallingSkyExBdObl.eot?#iefix') format('embedded-opentype'),
+       url('FallingSkyExBdObl.svg#FallingSkyExBdObl') format('svg'),
+       url('FallingSkyExBdObl.ttf') format('truetype'),
+       url('FallingSkyExBdObl.woff') format('woff'),
+       url('FallingSkyExBdObl.woff2') format('woff2');
+  font-weight: normal;
+  font-style: normal;
+}
+

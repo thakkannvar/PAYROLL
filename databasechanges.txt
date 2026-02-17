@@ -1,0 +1,29 @@
+Group1 field instead Group in db_employeemaster.
+
+Desc1 field instead Desc in db_holidaymaster.
+
+Changes in Companystandards table
+PF_Slab instead PF-slab
+ESI_Slab instead ESI-slab
+ADMN_Acc2 Slab instead ADMN Acc2
+EDLI_AC instead EDLI AC
+INSP_Acc21 instead INSP Acc21
+
+
+db_monthlyattendance instead of monthly-attendance
+
+(Only for monthly-attendance table porting take CSV file and then manually port to mysql db_monthlyattendance)
+
+and in db_monthlyattendance table run following update query, to make month field appropriate.
+UPDATE db_monthlyattendance SET MONTH=CONCAT("0",MONTH) WHERE LENGTH(MONTH)=6 
+
+also update the same query to monthlychildattend table
+
+
+Leave1 instead Leave in table monthlychildattend
+
+
+Added field (Total_Allowance varchar 10,2) in db_Employeemaster
+
+
+
